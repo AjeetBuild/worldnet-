@@ -17,8 +17,11 @@ await new Promise((resolve, reject) => portServer.close((error) => error ? rejec
 const server = spawn(process.execPath, ["dist/index.js"], {
   cwd: new URL("..", import.meta.url),
   env: { ...process.env, PORT: String(port), NODE_ENV: "development", REQUIRE_EMAIL_VERIFICATION: "false" },
-  stdio: "ignore",
+  stdio: ["ignore", "ignore", "pipe"],
 });
+let serverError = "";
+server.stderr.setEncoding("utf8");
+server.stderr.on("data", (chunk) => { serverError += chunk; });
 const base = `http://127.0.0.1:${port}/api`;
 
 async function call(path, { method = "GET", body, cookie } = {}) {
@@ -37,7 +40,7 @@ async function call(path, { method = "GET", body, cookie } = {}) {
 async function waitForHealth() {
   const deadline = Date.now() + 15_000;
   while (Date.now() < deadline) {
-    if (server.exitCode !== null) throw new Error(`API process exited with status ${server.exitCode}.`);
+    if (server.exitCode !== null) throw new Error(`API process exited with status ${server.exitCode}.\n${serverError}`);
     try {
       const { response } = await call("/health");
       if (response.ok) return;
