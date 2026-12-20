@@ -12,11 +12,12 @@
 - Authenticated pairing requests that require approval by the target account.
 - Rate-limited pairing attempts, expiring requests, device revocation, and connection revocation.
 - Responsive web dashboard with a static offline shell, QR display, camera scanning where `BarcodeDetector` is supported, and device/connection screens.
+- Native Android Wi-Fi client: request an existing WPA2 Wi-Fi/hotspot connection with Android's confirmation dialog, or open system Wi-Fi settings to connect the whole phone.
 - Honest tunnel status; tunnel, usage, and admin pages disclose that infrastructure is not configured.
 
 Email delivery is intentionally a development-only placeholder: outside production, verification/reset tokens are returned by the API. In production, configure an email delivery provider before enabling user signup. Admin access is granted only by setting a user's `role` in the database.
 
-The GitHub Pages URL hosts the web preview only. It does not host the API, PostgreSQL, Redis, or an Android app, so signup, pairing, and Wi-Fi/tunnel controls are unavailable there until the backend is deployed and configured. A browser page cannot turn on or join a phone hotspot.
+The GitHub Pages URL hosts the web preview only. It does not host the API, PostgreSQL, or Redis, so signup, pairing, and remote tunnel controls are unavailable there until the backend is deployed and configured. Connecting to a local Wi-Fi network is handled by the native Android app, not by the website.
 
 ## Run locally
 
@@ -46,7 +47,7 @@ The API listens on `http://localhost:3000`; PostgreSQL and Redis are available o
 ```text
 backend/       Express/TypeScript API, migrations, focused tests
 web/           React/TypeScript responsive PWA-ready dashboard
-android/       Native VPN integration boundary and implementation notes
+android/       Native Android Wi-Fi client and planned VPN stages
 docs/          Architecture, security, and deployment stages
 ```
 

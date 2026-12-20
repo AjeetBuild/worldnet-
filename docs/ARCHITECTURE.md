@@ -14,7 +14,7 @@ An authenticated device creates a random eight-digit, ten-minute code and a sepa
 
 ## Explicitly not implemented
 
-- No VPN gateway, relay, TURN/STUN service, WireGuard provisioning, tunnel, packet forwarding, Android VPN permission flow, or background VPN service is deployed.
+- The Android app can request an existing Wi-Fi connection using Android's user-approved `WifiNetworkSpecifier` flow or open system Wi-Fi settings. No VPN gateway, relay, TURN/STUN service, WireGuard provisioning, tunnel, packet forwarding, Android VPN permission flow, or background VPN service is deployed.
 - There is no measured speed or active traffic counter until a real tunnel reports byte counters.
 - The dashboard always returns `configured: false` and **“VPN Infrastructure Not Configured”** for tunnel status. “Start sharing” returns HTTP 503; it does not pretend to connect.
 - Verification and password-reset emails are not delivered yet. Development returns one-time tokens in API responses. Production email delivery must be integrated before `REQUIRE_EMAIL_VERIFICATION=true` is enabled.
@@ -22,7 +22,7 @@ An authenticated device creates a random eight-digit, ten-minute code and a sepa
 ## Delivery stages
 
 1. **Foundation and pairing (implemented):** relational schema, sessions, account recovery token flow, device registration/revocation, expiring code/QR pairing, approval/rejection, and audit events.
-2. **Native Android client (not implemented):** add a Kotlin application, secure account/device client, Android `VpnService.prepare()` consent flow, foreground-service lifecycle, and a user-visible sharing/receiving state machine. Never establish an empty TUN device or display a connected state without a working data plane.
+2. **Native Android Wi-Fi client (implemented as a local-network MVP):** `android/` requests a temporary app-scoped Wi-Fi connection with the system consent dialog, or opens system Wi-Fi settings for device-wide connection. **Not implemented:** authenticated account/device client, pairing UI, Android `VpnService.prepare()` flow, foreground VPN service, or remote-sharing state machine. Never establish an empty TUN device or display a connected state without a working data plane.
 3. **Tunnel control plane (not implemented):** authenticated short-lived provisioning, per-session key exchange, WireGuard-compatible peers, revocation propagation, relay selection, and independently testable gateway APIs. Private keys must be generated and retained on-device or in a hardware-backed store; do not send them to the web client.
 4. **Traffic data plane (not implemented):** explicit routing/NAT/firewall policy, secure peer-to-peer path with a reachable authorized relay fallback, MTU/DNS handling, per-peer isolation, byte counters, bounded reconnection, and abuse controls.
 5. **Compatibility and release (not implemented):** permission and background behavior on supported Android versions, carrier/Wi-Fi restrictions, multiple real devices, IPv4/IPv6, captive portals, failure recovery, load/security testing, and provider-specific rollout.
