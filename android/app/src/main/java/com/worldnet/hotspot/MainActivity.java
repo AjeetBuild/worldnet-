@@ -410,7 +410,7 @@ public final class MainActivity extends Activity {
     }
 
     private void openHotspotSettings() {
-        Intent intent = new Intent(Settings.ACTION_TETHER_SETTINGS);
+        Intent intent = new Intent("android.settings.TETHER_SETTINGS");
         try {
             if (intent.resolveActivity(getPackageManager()) == null) {
                 intent = new Intent(Settings.ACTION_SETTINGS);
