@@ -12,7 +12,7 @@
 - Authenticated pairing requests that require approval by the target account.
 - Rate-limited pairing attempts, expiring requests, device revocation, and connection revocation.
 - Responsive web dashboard with a static offline shell, QR display, camera scanning where `BarcodeDetector` is supported, and device/connection screens.
-- Two native Android APK variants for nearby hotspot QR sharing: **Share** displays a QR for a hotspot the owner enabled in Android settings; **Receive** scans it and requests Android's approval to join.
+- Two native Android APK variants for nearby hotspot QR sharing: **Share** displays an expiring local pairing QR for a hotspot enabled in Android settings; **Receive** scans it with CameraX/ML Kit and requests Android's approval to join. Receiver network scans, OS-reported Wi-Fi status/app traffic counters, and opt-in one-time GPS distance are available; GPS distance is not a coverage indicator.
 - Honest tunnel status; tunnel, usage, and admin pages disclose that infrastructure is not configured.
 
 Email delivery is intentionally a development-only placeholder: outside production, verification/reset tokens are returned by the API. In production, configure an email delivery provider before enabling user signup. Admin access is granted only by setting a user's `role` in the database.
