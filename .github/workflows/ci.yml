@@ -58,6 +58,9 @@ jobs:
           gradle-version: "8.9"
       - uses: android-actions/setup-android@v3
         with:
-          packages: "platform-tools, platforms;android-35, build-tools;35.0.0"
+          packages: |
+            platform-tools
+            platforms;android-35
+            build-tools;35.0.0
       - run: gradle -p android assembleDebug
       - run: npm run test:e2e -w backend
