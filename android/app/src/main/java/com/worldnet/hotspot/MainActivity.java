@@ -178,7 +178,7 @@ public final class MainActivity extends Activity {
     private Button button(String value) {
         Button button = new Button(this);
         button.setText(value);
-        button.setTextAllCaps(false);
+        button.setAllCaps(false);
         button.setTextSize(14);
         button.setTextColor(Color.WHITE);
         button.setBackground(rounded(ACCENT, 9, 0));
