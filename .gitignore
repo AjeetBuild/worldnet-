@@ -1,0 +1,10 @@
+node_modules/
+dist/
+coverage/
+.env
+.env.*
+!.env.example
+backend/.env
+web/.env
+*.tsbuildinfo
+.DS_Store
