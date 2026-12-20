@@ -12,7 +12,7 @@
 - Authenticated pairing requests that require approval by the target account.
 - Rate-limited pairing attempts, expiring requests, device revocation, and connection revocation.
 - Responsive web dashboard with a static offline shell, QR display, camera scanning where `BarcodeDetector` is supported, and device/connection screens.
-- Native Android Wi-Fi client: request an existing WPA2 Wi-Fi/hotspot connection with Android's confirmation dialog, or open system Wi-Fi settings to connect the whole phone.
+- Two native Android APK variants for nearby hotspot QR sharing: **Share** displays a QR for a hotspot the owner enabled in Android settings; **Receive** scans it and requests Android's approval to join.
 - Honest tunnel status; tunnel, usage, and admin pages disclose that infrastructure is not configured.
 
 Email delivery is intentionally a development-only placeholder: outside production, verification/reset tokens are returned by the API. In production, configure an email delivery provider before enabling user signup. Admin access is granted only by setting a user's `role` in the database.
@@ -47,7 +47,7 @@ The API listens on `http://localhost:3000`; PostgreSQL and Redis are available o
 ```text
 backend/       Express/TypeScript API, migrations, focused tests
 web/           React/TypeScript responsive PWA-ready dashboard
-android/       Native Android Wi-Fi client and planned VPN stages
+android/       Android hotspot Share/Receive APKs and planned VPN stages
 docs/          Architecture, security, and deployment stages
 ```
 

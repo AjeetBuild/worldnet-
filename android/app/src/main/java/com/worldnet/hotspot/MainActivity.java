@@ -23,8 +23,21 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 import android.graphics.Color;
+import android.graphics.Bitmap;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
+import android.widget.ImageView;
+
+import com.google.zxing.BarcodeFormat;
+import com.google.zxing.EncodeHintType;
+import com.google.zxing.WriterException;
+import com.google.zxing.integration.android.IntentIntegrator;
+import com.google.zxing.integration.android.IntentResult;
+import com.google.zxing.qrcode.QRCodeWriter;
+import com.google.zxing.qrcode.decoder.ErrorCorrectionLevel;
+
+import java.util.HashMap;
+import java.util.Map;
 
 public final class MainActivity extends Activity {
     private static final int WIFI_PERMISSION_REQUEST = 41;
@@ -41,6 +54,7 @@ public final class MainActivity extends Activity {
     private TextView statusView;
     private Button connectButton;
     private Button disconnectButton;
+    private ImageView qrImage;
     private boolean requestPending;
 
     @Override
@@ -51,6 +65,7 @@ public final class MainActivity extends Activity {
     }
 
     private View createContent() {
+        boolean shareMode = isShareMode();
         ScrollView scroll = new ScrollView(this);
         scroll.setFillViewport(true);
         scroll.setBackgroundColor(BACKGROUND);
@@ -65,14 +80,16 @@ public final class MainActivity extends Activity {
         brand.setLetterSpacing(0.18f);
         content.addView(brand, matchWrap());
 
-        TextView title = text("Connect to Wi-Fi", 28, TEXT, true);
+        TextView title = text(shareMode ? "Share your hotspot" : "Join a hotspot", 28, TEXT, true);
         title.setGravity(Gravity.CENTER);
         LinearLayout.LayoutParams titleParams = matchWrap();
         titleParams.topMargin = dp(15);
         content.addView(title, titleParams);
 
         TextView subtitle = text(
-                "Join a nearby Wi-Fi network or phone hotspot. Android asks you to approve the connection.",
+                shareMode
+                        ? "Turn on your phone hotspot, then create a QR code for someone you trust."
+                        : "Scan the hotspot QR code. Android will ask you to approve joining the network.",
                 14, MUTED, false);
         subtitle.setGravity(Gravity.CENTER);
         LinearLayout.LayoutParams subtitleParams = matchWrap();
@@ -98,37 +115,74 @@ public final class MainActivity extends Activity {
         passwordInput = input("Password", true);
         addField(card, passwordInput);
 
-        connectButton = button("Connect this app to Wi-Fi");
-        connectButton.setOnClickListener(view -> requestWifiNetwork());
-        LinearLayout.LayoutParams connectParams = matchWrap();
-        connectParams.topMargin = dp(19);
-        card.addView(connectButton, connectParams);
+        if (shareMode) {
+            Button hotspotSettings = button("Turn on hotspot in phone settings");
+            hotspotSettings.setOnClickListener(view -> openHotspotSettings());
+            LinearLayout.LayoutParams hotspotParams = matchWrap();
+            hotspotParams.topMargin = dp(19);
+            card.addView(hotspotSettings, hotspotParams);
 
-        Button settingsButton = button("Open phone Wi-Fi settings");
-        settingsButton.setTextColor(TEXT);
-        settingsButton.setBackground(rounded(Color.rgb(36, 47, 66), 9, 0x554E617E));
-        settingsButton.setOnClickListener(view -> openSystemWifiSettings());
-        LinearLayout.LayoutParams settingsParams = matchWrap();
-        settingsParams.topMargin = dp(10);
-        card.addView(settingsButton, settingsParams);
+            connectButton = button("Create hotspot QR code");
+            connectButton.setOnClickListener(view -> showHotspotQr());
+            LinearLayout.LayoutParams connectParams = matchWrap();
+            connectParams.topMargin = dp(10);
+            card.addView(connectButton, connectParams);
 
-        disconnectButton = button("Disconnect this app from Wi-Fi");
-        disconnectButton.setTextColor(TEXT);
-        disconnectButton.setBackground(rounded(Color.rgb(36, 47, 66), 9, 0x554E617E));
-        disconnectButton.setEnabled(false);
-        disconnectButton.setOnClickListener(view -> disconnectAppNetwork());
-        LinearLayout.LayoutParams disconnectParams = matchWrap();
-        disconnectParams.topMargin = dp(10);
-        card.addView(disconnectButton, disconnectParams);
+            qrImage = new ImageView(this);
+            qrImage.setAdjustViewBounds(true);
+            qrImage.setScaleType(ImageView.ScaleType.FIT_CENTER);
+            qrImage.setBackground(rounded(Color.WHITE, 12, 0));
+            qrImage.setPadding(dp(12), dp(12), dp(12), dp(12));
+            qrImage.setVisibility(View.GONE);
+            LinearLayout.LayoutParams qrParams = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, dp(280));
+            qrParams.topMargin = dp(18);
+            card.addView(qrImage, qrParams);
+        } else {
+            connectButton = button("Scan hotspot QR code");
+            connectButton.setOnClickListener(view -> startQrScan());
+            LinearLayout.LayoutParams scanParams = matchWrap();
+            scanParams.topMargin = dp(19);
+            card.addView(connectButton, scanParams);
 
-        statusView = text("Not connected", 13, MUTED, false);
+            Button manualConnect = button("Connect using entered details");
+            manualConnect.setTextColor(TEXT);
+            manualConnect.setBackground(rounded(Color.rgb(36, 47, 66), 9, 0x554E617E));
+            manualConnect.setOnClickListener(view -> requestWifiNetwork());
+            LinearLayout.LayoutParams manualParams = matchWrap();
+            manualParams.topMargin = dp(10);
+            card.addView(manualConnect, manualParams);
+
+            Button settingsButton = button("Open phone Wi-Fi settings");
+            settingsButton.setTextColor(TEXT);
+            settingsButton.setBackground(rounded(Color.rgb(36, 47, 66), 9, 0x554E617E));
+            settingsButton.setOnClickListener(view -> openSystemWifiSettings());
+            LinearLayout.LayoutParams settingsParams = matchWrap();
+            settingsParams.topMargin = dp(10);
+            card.addView(settingsButton, settingsParams);
+
+            disconnectButton = button("Disconnect this app from Wi-Fi");
+            disconnectButton.setTextColor(TEXT);
+            disconnectButton.setBackground(rounded(Color.rgb(36, 47, 66), 9, 0x554E617E));
+            disconnectButton.setEnabled(false);
+            disconnectButton.setOnClickListener(view -> disconnectAppNetwork());
+            LinearLayout.LayoutParams disconnectParams = matchWrap();
+            disconnectParams.topMargin = dp(10);
+            card.addView(disconnectButton, disconnectParams);
+        }
+
+        statusView = text(
+                shareMode ? "Hotspot QR not created yet." : "Scan the QR shown by the hotspot owner.",
+                13, MUTED, false);
         statusView.setGravity(Gravity.CENTER);
         LinearLayout.LayoutParams statusParams = matchWrap();
         statusParams.topMargin = dp(16);
         card.addView(statusView, statusParams);
 
         TextView explanation = text(
-                "“Connect this app” uses Android's temporary, user-approved Wi-Fi request. Only WorldNet's app traffic uses that requested network; other phone apps may keep using the phone's default network. Use Wi-Fi settings to connect the whole phone.",
+                shareMode
+                        ? "The hotspot owner must enable the phone hotspot first and enter its exact name and password above. The QR contains those Wi-Fi credentials; only show it to someone you trust."
+                        : "After scanning, approve Android's connection prompt. This connects WorldNet's app traffic only; to connect the whole phone, use phone Wi-Fi settings and scan the QR with the camera if Android offers that option.",
                 12, MUTED, false);
         explanation.setLineSpacing(dp(3), 1f);
         LinearLayout.LayoutParams explanationParams = matchWrap();
@@ -136,7 +190,9 @@ public final class MainActivity extends Activity {
         content.addView(explanation, explanationParams);
 
         TextView limitation = text(
-                "This joins a local Wi-Fi network. It does not enable hotspot tethering or create a remote internet-sharing VPN tunnel.",
+                shareMode
+                        ? "WorldNet cannot turn on Android hotspot tethering itself. This is nearby Wi-Fi sharing, not remote internet sharing; the hotspot may use mobile data and carrier limits."
+                        : "This joins a nearby Wi-Fi hotspot only. It does not create remote internet sharing or bypass a Wi-Fi password.",
                 12, 0xFFE6B37D, false);
         limitation.setLineSpacing(dp(3), 1f);
         limitation.setPadding(dp(13), dp(12), dp(13), dp(12));
@@ -219,8 +275,8 @@ public final class MainActivity extends Activity {
             statusView.setTextColor(0xFFFFA18F);
             return;
         }
-        if (password.length() > 63) {
-            statusView.setText("Wi-Fi password must be 63 characters or fewer.");
+        if (!password.isEmpty() && (password.length() < 8 || password.length() > 63)) {
+            statusView.setText("WPA2 hotspot passwords must be 8 to 63 characters.");
             statusView.setTextColor(0xFFFFA18F);
             return;
         }
@@ -234,6 +290,152 @@ public final class MainActivity extends Activity {
         }
         beginWifiRequest(ssid, password);
         passwordInput.setText("");
+    }
+
+    private boolean isShareMode() {
+        return BuildConfig.FLAVOR.equals("share");
+    }
+
+    private void showHotspotQr() {
+        String ssid = ssidInput.getText().toString().trim();
+        String password = passwordInput.getText().toString();
+        if (ssid.isEmpty()) {
+            setStatus("Enter the exact hotspot network name (SSID).", 0xFFFFA18F);
+            return;
+        }
+        if (!password.isEmpty() && (password.length() < 8 || password.length() > 63)) {
+            setStatus("WPA2 hotspot passwords must be 8 to 63 characters.", 0xFFFFA18F);
+            return;
+        }
+
+        String security = password.isEmpty() ? "nopass" : "WPA";
+        String payload = "WIFI:T:" + security + ";S:" + escapeWifiField(ssid)
+                + (password.isEmpty() ? "" : ";P:" + escapeWifiField(password)) + ";;";
+        try {
+            Map<EncodeHintType, Object> hints = new HashMap<>();
+            hints.put(EncodeHintType.ERROR_CORRECTION, ErrorCorrectionLevel.M);
+            hints.put(EncodeHintType.MARGIN, 2);
+            com.google.zxing.common.BitMatrix matrix =
+                    new QRCodeWriter().encode(payload, BarcodeFormat.QR_CODE, 720, 720, hints);
+            Bitmap bitmap = Bitmap.createBitmap(720, 720, Bitmap.Config.ARGB_8888);
+            for (int y = 0; y < 720; y++) {
+                for (int x = 0; x < 720; x++) {
+                    bitmap.setPixel(x, y, matrix.get(x, y) ? Color.BLACK : Color.WHITE);
+                }
+            }
+            qrImage.setImageBitmap(bitmap);
+            qrImage.setVisibility(View.VISIBLE);
+            setStatus("QR ready. The hotspot must be on; share this code only with someone you trust.", 0xFF79DDB7);
+        } catch (WriterException exception) {
+            setStatus("Could not create the hotspot QR code.", 0xFFFFA18F);
+        }
+    }
+
+    private String escapeWifiField(String value) {
+        return value.replace("\\", "\\\\")
+                .replace(";", "\\;")
+                .replace(",", "\\,")
+                .replace(":", "\\:")
+                .replace("\"", "\\\"");
+    }
+
+    private void startQrScan() {
+        new IntentIntegrator(this)
+                .setDesiredBarcodeFormats(IntentIntegrator.QR_CODE)
+                .setPrompt("Scan the QR code shown by the hotspot owner")
+                .setBeepEnabled(false)
+                .setOrientationLocked(false)
+                .initiateScan();
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        IntentResult result = IntentIntegrator.parseActivityResult(requestCode, resultCode, data);
+        if (result != null) {
+            if (result.getContents() == null) {
+                setStatus("QR scan cancelled.", MUTED);
+            } else {
+                WifiQrData wifi = parseWifiQr(result.getContents());
+                if (wifi == null) {
+                    setStatus("This is not a supported Wi-Fi QR code.", 0xFFFFA18F);
+                } else {
+                    ssidInput.setText(wifi.ssid);
+                    passwordInput.setText(wifi.password);
+                    if (!"WPA".equalsIgnoreCase(wifi.security) && !"WPA2".equalsIgnoreCase(wifi.security)
+                            && !"nopass".equalsIgnoreCase(wifi.security)) {
+                        setStatus("This QR uses an unsupported Wi-Fi security type. Use WPA2 or an open network.",
+                                0xFFFFA18F);
+                    } else {
+                        requestWifiNetwork();
+                    }
+                }
+            }
+            return;
+        }
+        super.onActivityResult(requestCode, resultCode, data);
+    }
+
+    private WifiQrData parseWifiQr(String raw) {
+        if (raw == null || !raw.startsWith("WIFI:")) return null;
+        Map<String, String> fields = new HashMap<>();
+        StringBuilder key = new StringBuilder();
+        StringBuilder value = new StringBuilder();
+        boolean readingKey = true;
+        boolean escaped = false;
+        for (int i = 5; i < raw.length(); i++) {
+            char character = raw.charAt(i);
+            if (escaped) {
+                value.append(character);
+                escaped = false;
+            } else if (character == '\\') {
+                escaped = true;
+            } else if (character == ':' && readingKey) {
+                readingKey = false;
+            } else if (character == ';') {
+                if (key.length() > 0) fields.put(key.toString(), value.toString());
+                key.setLength(0);
+                value.setLength(0);
+                readingKey = true;
+                if (i + 1 < raw.length() && raw.charAt(i + 1) == ';') break;
+            } else if (readingKey) {
+                key.append(character);
+            } else {
+                value.append(character);
+            }
+        }
+        String ssid = fields.get("S");
+        String security = fields.get("T");
+        if (ssid == null || ssid.isEmpty() || security == null) return null;
+        return new WifiQrData(ssid, fields.get("P") == null ? "" : fields.get("P"), security);
+    }
+
+    private void openHotspotSettings() {
+        Intent intent = new Intent(Settings.ACTION_TETHER_SETTINGS);
+        try {
+            if (intent.resolveActivity(getPackageManager()) == null) {
+                intent = new Intent(Settings.ACTION_SETTINGS);
+            }
+            startActivity(intent);
+        } catch (RuntimeException exception) {
+            setStatus("Open Android Settings and enable Personal Hotspot / Wi-Fi Hotspot.", 0xFFFFA18F);
+        }
+    }
+
+    private void setStatus(String message, int color) {
+        statusView.setText(message);
+        statusView.setTextColor(color);
+    }
+
+    private static final class WifiQrData {
+        final String ssid;
+        final String password;
+        final String security;
+
+        WifiQrData(String ssid, String password, String security) {
+            this.ssid = ssid;
+            this.password = password;
+            this.security = security;
+        }
     }
 
     private String requiredWifiPermission() {
@@ -371,7 +573,7 @@ public final class MainActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
-        if (statusView == null || requestPending) return;
+        if (statusView == null || requestPending || isShareMode()) return;
         Network activeNetwork = connectivityManager.getActiveNetwork();
         NetworkCapabilities capabilities = activeNetwork == null
                 ? null

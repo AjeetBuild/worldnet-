@@ -1,18 +1,38 @@
-# Android client
+# Android hotspot QR apps
 
-The Android project now includes a native Wi-Fi connection screen for devices running Android 10 (API 29) or newer.
+The Android project builds two distinct APK variants for Android 10 (API 29) and newer:
 
-## Join Wi-Fi or a phone hotspot
+- **WorldNet Hotspot Share** — the hotspot owner enables Android's hotspot, enters its exact SSID/password, and displays a Wi-Fi QR code.
+- **WorldNet Hotspot Receive** — the guest scans that QR and approves Android's Wi-Fi connection prompt.
 
-1. Open `android/` in Android Studio with Android SDK 35 installed, or build with Gradle 8.9 and JDK 17: `gradle -p android assembleDebug`.
-2. Install the debug APK on a physical Android device.
-3. Enter the Wi-Fi/hotspot SSID and, for WPA2 networks, the password. Tap **Connect this app to Wi-Fi** and approve Android's system connection prompt. Alternatively tap **Open phone Wi-Fi settings** to join a network for the whole phone.
+## Build
 
-The Android build CI uploads a debug APK as an artifact on [Android workflow runs](https://github.com/AjeetBuild/worldnet-/actions/workflows/android.yml). Download `worldnet-android-debug` from a successful run. This unsigned-for-release debug build is for testing only.
+With JDK 17, Gradle 8.9 and Android SDK 35 installed, run:
 
-Android owns the consent UI. The app does not discover nearby networks, store passwords, bypass Wi-Fi authentication, or silently change network settings. The `WifiNetworkSpecifier` path selects a temporary network for this app only; other apps may continue to use the phone's default network. A confirmed network callback does not prove that the hotspot has internet access. WPA3 and saved/global connections should be selected in Android Wi-Fi settings.
+```sh
+gradle -p android assembleShareDebug assembleReceiveDebug
+```
 
-This feature connects the phone to an existing local Wi-Fi access point. It does **not** create a hotspot, enable tethering, route internet to another user's device, or establish a VPN.
+The APKs are generated at:
+
+- `android/app/build/outputs/apk/share/debug/app-share-debug.apk`
+- `android/app/build/outputs/apk/receive/debug/app-receive-debug.apk`
+
+The Android build CI uploads each APK as a separate artifact on [Android workflow runs](https://github.com/AjeetBuild/worldnet-/actions/workflows/android.yml). These debug builds are for testing, not Play Store distribution.
+
+## Use on two phones
+
+1. Install **Share** on the phone providing its hotspot and **Receive** on the other phone.
+2. On the Share phone, tap **Turn on hotspot in phone settings**. Enable the phone's hotspot and note its exact network name and password.
+3. Return to Share, enter those details, then tap **Create hotspot QR code**. Keep the phones nearby and show the QR only to the intended guest.
+4. On Receive, tap **Scan hotspot QR code**, scan the displayed QR and approve Android's connection prompt.
+5. To connect all phone apps rather than only WorldNet, use Android Wi-Fi settings. Android controls system-wide Wi-Fi and does not let an ordinary app silently switch the entire device network.
+
+The QR contains the hotspot credentials in standard Wi-Fi QR format. The app does not send them to a server or save them, but anyone who sees or photographs the QR can use those credentials while the hotspot remains active. Rotate the hotspot password after sharing if needed.
+
+Android owns hotspot activation and connection approval. The Share app cannot enable tethering itself; Android/OEM/carrier policy may prevent the hotspot from being enabled or sharing mobile data. The Receive app's `WifiNetworkSpecifier` connection is temporary and app-scoped. The callback confirms a network was selected, not that it has working internet. Open networks and WPA2 passwords are supported; use Android Wi-Fi settings for WPA3 or unsupported enterprise networks.
+
+This is **nearby hotspot credential sharing**, not remote internet sharing. It does not create a VPN tunnel, bypass Wi-Fi authentication, carrier restrictions, or network access controls. Login/pairing to a remote WorldNet account is not part of this local QR flow because no Android authentication backend is deployed.
 
 ## Still planned
 

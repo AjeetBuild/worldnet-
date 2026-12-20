@@ -27,10 +27,16 @@ jobs:
         with:
           accept-android-sdk-licenses: true
           packages: platform-tools platforms;android-35 build-tools;35.0.0
-      - run: gradle -p android assembleDebug
+      - run: gradle -p android assembleShareDebug assembleReceiveDebug
       - uses: actions/upload-artifact@v4
         with:
-          name: worldnet-android-debug
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          name: worldnet-hotspot-share
+          path: android/app/build/outputs/apk/share/debug/app-share-debug.apk
+          if-no-files-found: error
+          retention-days: 14
+      - uses: actions/upload-artifact@v4
+        with:
+          name: worldnet-hotspot-receive
+          path: android/app/build/outputs/apk/receive/debug/app-receive-debug.apk
           if-no-files-found: error
           retention-days: 14
