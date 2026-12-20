@@ -295,6 +295,7 @@ function AuthScreen({ mode, setMode, onSubmit, error, notice, resetToken }: {
 }) {
   const [busy, setBusy] = useState(false);
   const [localError, setLocalError] = useState("");
+  const staticPreview = import.meta.env.PROD && !import.meta.env.VITE_API_URL;
   const title = mode === "signup" ? "Create your account" : mode === "forgot" || mode === "reset" ? "Reset your password" : "Welcome back";
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -313,6 +314,15 @@ function AuthScreen({ mode, setMode, onSubmit, error, notice, resetToken }: {
       <section className="auth-form-side">
         <div className="auth-mobile-brand"><Globe2 size={23} /><strong>worldnet</strong></div>
         <div className="auth-card"><div className="auth-card-head"><span className="eyebrow">WORLDNET HOTSPOT</span><h2>{title}</h2><p>{mode === "signup" ? "Pair your devices with confidence." : mode === "forgot" ? "We'll send a secure reset link if the account exists." : mode === "reset" ? "Choose a new password for your account." : "Sign in to manage your trusted devices."}</p></div>
+          {staticPreview ? <div className="preview-status">
+            <div className="preview-status-icon"><Server size={19} /></div>
+            <span className="eyebrow">WEBSITE PREVIEW</span>
+            <h3>App services are not deployed yet</h3>
+            <p>This GitHub Pages site hosts the web interface only. Sign-in, pairing, and approvals need the WorldNet API, PostgreSQL, and Redis to be deployed.</p>
+            <div className="preview-infra"><span className="status-dot muted" /> VPN Infrastructure Not Configured</div>
+            <p className="preview-wifi"><Wifi size={15} /> A website cannot turn on or join your phone's Wi-Fi hotspot. That requires a native Android app, Android permissions, and a real network tunnel.</p>
+            <a className="button button-primary preview-link" href="https://github.com/AjeetBuild/worldnet-">View project and setup guide <ArrowRight size={16} /></a>
+          </div> : <>
           {(error || localError) && <div className="alert alert-error"><XCircle size={17} />{localError || error}</div>}
           {notice && <div className="alert alert-success"><Check size={17} />{notice}</div>}
           <form onSubmit={submit} className="form-stack">
@@ -326,6 +336,7 @@ function AuthScreen({ mode, setMode, onSubmit, error, notice, resetToken }: {
           {(mode === "signup" || mode === "login") && <div className="auth-switch">{mode === "signup" ? "Already have an account?" : "New to WorldNet?"} <button className="text-link" onClick={() => setMode(mode === "signup" ? "login" : "signup")}>{mode === "signup" ? "Sign in" : "Create account"}</button></div>}
           {(mode === "forgot" || mode === "reset") && <button className="back-link" onClick={() => setMode("login")}><ArrowLeft size={15} /> Back to sign in</button>}
           <div className="auth-privacy"><LockKeyhole size={14} /> Your password is never shared with paired devices.</div>
+          </>}
         </div><div className="auth-legal">By continuing, you agree to use WorldNet only on networks and devices you are authorized to access.</div>
       </section>
     </div>

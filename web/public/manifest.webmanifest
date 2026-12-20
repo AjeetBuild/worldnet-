@@ -2,9 +2,9 @@
   "name": "WorldNet Hotspot",
   "short_name": "WorldNet",
   "description": "Connect Beyond Distance",
-  "start_url": "/worldnet-/",
+  "start_url": "./",
   "display": "standalone",
   "background_color": "#070b16",
   "theme_color": "#070b16",
-  "icons": [{ "src": "/globe.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }]
+  "icons": [{ "src": "globe.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }]
 }

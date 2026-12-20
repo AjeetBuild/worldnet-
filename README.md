@@ -16,6 +16,8 @@
 
 Email delivery is intentionally a development-only placeholder: outside production, verification/reset tokens are returned by the API. In production, configure an email delivery provider before enabling user signup. Admin access is granted only by setting a user's `role` in the database.
 
+The GitHub Pages URL hosts the web preview only. It does not host the API, PostgreSQL, Redis, or an Android app, so signup, pairing, and Wi-Fi/tunnel controls are unavailable there until the backend is deployed and configured. A browser page cannot turn on or join a phone hotspot.
+
 ## Run locally
 
 Requirements: Node.js 20.19+ and Docker Compose.
